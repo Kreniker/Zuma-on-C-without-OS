@@ -17,6 +17,7 @@ void Game_Init(Game* game, int lvlID, int difficulty) {
     game->isWon = false;
     game->isOutroEnded = false;
     game->isIntroEnded = false;
+    game->autoAimEnabled = false;
     game->totalCoins = 0;
     game->headerFontScale = 0;
     game->subHeaderFontScale = 0;
@@ -405,6 +406,14 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
         game->dbMenu = DialogueBox_CreateMenu();
     }
 
+    if (game->autoAimEnabled && !game->isWon && !game->chain.isEndReached && !game->dbMenu) {
+        int target = Bullet_FindAutoAimTarget(&game->frog, &game->chain);
+        if (target >= 0) {
+            const Ball* ball = &game->chain.balls[target];
+            Frog_Rotate(&game->frog, ball->x, ball->y);
+        }
+    }
+
     if (isShooted && !(int)game->frog.shift && game->btnMenu.state != BTN_CLICKED) {
         BulletsArr_AddBullet(&game->bullets, &game->frog);
         Engine_PlaySound(SND_FIREBALL1);
@@ -633,6 +642,9 @@ void Game_DrawHUD(Game* game) {
 
     sprintf(buff, "lvl%d-%d", game->stageID + 1, game->lvlID + 1);
     Engine_DrawTextExt(buff, FONT_CANCUN_12, yellow, 0, 1, 460, 6);
+
+    if (game->autoAimEnabled)
+        Engine_DrawTextExt("AUTO AIM", FONT_CANCUN_12, yellow, 0, 1, 350, 6);
 
     SDL_Rect animFrogRect = {40, 18, 40, 36};
     Animation_Init(&anim, TEX_GAME_HUD, animFrogRect);

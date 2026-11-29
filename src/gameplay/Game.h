@@ -40,6 +40,7 @@ typedef struct _Game {
 	int ballsOnStart;
 	bool isRunning, DEBUG;
 	bool isFirstTime, isLosed, isWon, isIntroEnded, isOutroEnded;
+	bool autoAimEnabled;
 	float headerFontScale, subHeaderFontScale;
 
 	BallChain chain;

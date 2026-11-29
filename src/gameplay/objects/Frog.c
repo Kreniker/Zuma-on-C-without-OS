@@ -19,11 +19,9 @@ void Frog_Init(Frog* frog, float x, float y) {
 	Animation_Set(&frog->eyesAnim, 0, 4, 0);
 }
 
-void Frog_Rotate(Frog* frog, int mx, int my) {
-	int w, h;
-
-	double vecX = mx - frog->x;
-	double vecY = my - frog->y;
+void Frog_Rotate(Frog* frog, float aimX, float aimY) {
+	double vecX = aimX - frog->x;
+	double vecY = aimY - frog->y;
 
 	frog->rotation = (2 * M_PI - atan2(vecX, vecY)) * TO_DEGREES;
 
