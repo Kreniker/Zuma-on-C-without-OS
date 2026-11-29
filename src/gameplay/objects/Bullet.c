@@ -123,6 +123,59 @@ int Bullet_IsCollidingWithChain(Bullet* bullet, BallChain* ballChain) {
 	return -1;
 }
 
+int Bullet_FindAutoAimTarget(const Frog* frog, BallChain* chain) {
+	int target = -1;
+	float nearestDistanceSquared = 0;
+	const float collisionRadius = (float)sqrt(DISTANCE_TO_COLLIDE);
+
+	for (int i = 0; i < chain->len; i++) {
+		const Ball* ball = &chain->balls[i];
+		if (ball->color != frog->color || ball->inTunnel || ball->isExploding)
+			continue;
+
+		float dx = ball->x - frog->x;
+		float dy = ball->y - frog->y;
+		float distanceSquared = dx * dx + dy * dy;
+		if (distanceSquared <= FROG_CUR_BALL_PAD * FROG_CUR_BALL_PAD ||
+			(target >= 0 && distanceSquared >= nearestDistanceSquared))
+			continue;
+
+		int start, end;
+		BallChain_FindSubChain(chain, i, &start, &end);
+		if (start == end) continue;
+
+		float distance = (float)sqrt(distanceSquared);
+		float dirX = dx / distance;
+		float dirY = dy / distance;
+		// Test the path from the muzzle to the first contact with the target.
+		float contact = distance - collisionRadius;
+		if (contact < FROG_CUR_BALL_PAD) contact = FROG_CUR_BALL_PAD;
+		bool blocked = false;
+		for (int j = 0; j < chain->len; j++) {
+			const Ball* other = &chain->balls[j];
+			if ((j >= start && j <= end) || other->inTunnel || other->isExploding)
+				continue;
+
+			float otherX = other->x - frog->x;
+			float otherY = other->y - frog->y;
+			float along = otherX * dirX + otherY * dirY;
+			if (along < FROG_CUR_BALL_PAD) along = FROG_CUR_BALL_PAD;
+			if (along > contact) along = contact;
+			float gapX = otherX - along * dirX;
+			float gapY = otherY - along * dirY;
+			if (gapX * gapX + gapY * gapY < DISTANCE_TO_COLLIDE) {
+				blocked = true;
+				break;
+			}
+		}
+		if (!blocked) {
+			target = i;
+			nearestDistanceSquared = distanceSquared;
+		}
+	}
+	return target;
+}
+
 void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballChain, SpiralDot* spiral) {
 	for (int i = 0; i < bulletsArr->len; i++) {
 		if (!bulletsArr->bullets[i].onScreen) continue;
