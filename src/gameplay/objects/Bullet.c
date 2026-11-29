@@ -73,7 +73,7 @@ void BulletsArr_AddBullet(BulletsArr* bulletsArr, Frog* frog) {
 	bulletsArr->len++;
 }
 
-char Bullet_isInsertInBack(Bullet* bullet, Ball* ball, SpiralDot* spiral) {
+static char Bullet_isInsertInBack(const Bullet* bullet, const Ball* ball, const Level* level) {
 	float x1 = ball->x;
 	float y1 = ball->y;
 	float pos1 = ball->pos;
@@ -82,17 +82,19 @@ char Bullet_isInsertInBack(Bullet* bullet, Ball* ball, SpiralDot* spiral) {
 	float y2 = ball->y;
 	float pos2 = ball->pos;
 
-	while (pos1 - ball->pos < BALLS_CHAIN_PAD) {
-		x1 += spiral[(int)pos1].dx * engine.scale_x * 0.5;
-		y1 += spiral[(int)pos1].dy * engine.scale_y * 0.5;
+	if (pos1 < 0 || pos1 >= level->spiralLen) return 0;
+
+	while (pos1 < level->spiralLen && pos1 - ball->pos < BALLS_CHAIN_PAD) {
+		x1 += level->spiral[(int)pos1].dx * engine.scale_x * 0.5;
+		y1 += level->spiral[(int)pos1].dy * engine.scale_y * 0.5;
 
 		pos1 += 0.5 * 2;
 	}
 
 	while (ball->pos - pos2 < BALLS_CHAIN_PAD) {
 		if (pos2 < 0) return 0;
-		x2 -= spiral[(int)pos2].dx * engine.scale_x * 0.5;
-		y2 -= spiral[(int)pos2].dy * engine.scale_y * 0.5;
+		x2 -= level->spiral[(int)pos2].dx * engine.scale_x * 0.5;
+		y2 -= level->spiral[(int)pos2].dy * engine.scale_y * 0.5;
 
 		pos2 -= 0.5 * 2;
 	}
@@ -179,7 +181,7 @@ int Bullet_FindAutoAimTarget(const Frog* frog, BallChain* chain) {
 	return target;
 }
 
-void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballChain, SpiralDot* spiral) {
+void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballChain, const Level* level) {
 	for (int i = 0; i < bulletsArr->len; i++) {
 		if (!bulletsArr->bullets[i].onScreen) continue;
 
@@ -190,7 +192,7 @@ void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballCh
 			
 			char isInsertBack = Bullet_isInsertInBack(
 				&bulletsArr->bullets[i], 
-				&ballChain->balls[collBall], spiral);
+				&ballChain->balls[collBall], level);
 
 			collBall = collBall + isInsertBack;
 

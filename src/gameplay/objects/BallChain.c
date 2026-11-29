@@ -265,20 +265,12 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 		if (ball->pos < 0) {
 			if (ballChain->len == 1)
 				ball->pos = 0;
-			else
+			else {
 				BallChain_Destroy(ballChain, i, i);
+				continue;
+			}
 		}
 
-		if ((int)ball->pos >= spiralLen) {
-			BallChain_Destroy(ballChain, i, i);
-			ballChain->isGenerating = 0;
-			ballChain->isEndReached = 1;
-		}
-
-		float xx, yy;
-		xx = (ballChain->startX+104) * 1.5;
-		yy = ballChain->startY * 1.5;
-		
 		ball->pos += ball->spd;
 
 		if (i != ballChain->len-1) {
@@ -360,6 +352,15 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 		}
 
 
+		if (ball->pos >= spiralLen) {
+			BallChain_Destroy(ballChain, i, i);
+			ballChain->isGenerating = 0;
+			ballChain->isEndReached = 1;
+			continue;
+		}
+
+		float xx = (ballChain->startX + 104) * 1.5;
+		float yy = ballChain->startY * 1.5;
 		int j;
 		for (j = 0; j < (int)ball->pos; j++) {
 			xx += spiral[j].dx * engine.scale_x;

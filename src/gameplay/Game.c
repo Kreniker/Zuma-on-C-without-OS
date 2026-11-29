@@ -446,7 +446,7 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
     else
         game->chain.speed = game->settings->ballSpd;
     
-    BulletsArr_CollideWithChainUpdate(&game->bullets, &game->chain, game->lvl->spiral);
+    BulletsArr_CollideWithChainUpdate(&game->bullets, &game->chain, game->lvl);
     Messages_Update(&game->msgs);
     Game_UpdateTreasure(game);
 }
