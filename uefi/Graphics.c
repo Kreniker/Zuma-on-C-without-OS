@@ -136,7 +136,7 @@ static void pumpInput(void){
     }}
     mouseButtons=physicalButtons;
     EFI_INPUT_KEY key;for(int i=0;i<16&&!EFI_ERROR(zST->ConIn->ReadKeyStroke(zST->ConIn,&key));i++){
-        if (key.UnicodeChar >= '1' && key.UnicodeChar <= '6'
+        if (key.UnicodeChar >= '0' && key.UnicodeChar <= '9'
             && eventCount < 18) {
             SDL_Event *event = &events[eventCount++];
             *event = (SDL_Event){0};

@@ -72,6 +72,8 @@ static void ApplicationZuma_HandleEvents(void) {
                 app.isRunning = false;
                 break;
 	    case SDL_KEYDOWN:
+                app.game.lastKey = e.key.keysym.sym;
+
                 if (e.key.keysym.sym >= '1' && e.key.keysym.sym <= '6'
                     && !app.inMenu && app.game.isIntroEnded
                     && !app.game.isLosed && !app.game.isWon
@@ -84,6 +86,16 @@ static void ApplicationZuma_HandleEvents(void) {
                         app.game.frog.isColorSelected = true;
                     }
                 }
+ 
+                if (e.key.keysym.sym == '7') {
+                    app.game.cheatSpeedMul -= 0.1f;
+                    if (app.game.cheatSpeedMul < 0.1f) app.game.cheatSpeedMul = 0.1f;
+                }
+                if (e.key.keysym.sym == '8') {
+                    app.game.cheatSpeedMul += 0.1f;
+                    if (app.game.cheatSpeedMul > 2.0f) app.game.cheatSpeedMul = 2.0f;
+                }
+
                 break;
             case SDL_MOUSEBUTTONDOWN:
 

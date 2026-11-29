@@ -41,6 +41,8 @@ typedef struct _Game {
 	bool isRunning, DEBUG;
 	bool isFirstTime, isLosed, isWon, isIntroEnded, isOutroEnded;
 	float headerFontScale, subHeaderFontScale;
+        float cheatSpeedMul;
+        int lastKey;
 
 	BallChain chain;
 	BulletsArr bullets;

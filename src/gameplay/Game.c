@@ -82,6 +82,8 @@ void Game_Init(Game* game, int lvlID, int difficulty) {
     game->particles.len = 0;
 
     game->DEBUG = false;
+    game->cheatSpeedMul = 1.0f;
+    game->lastKey = 0;
     game->isRunning = true;
     game->isFirstTime = true;
     game->chain.isGenerating = true;
@@ -229,7 +231,7 @@ static bool _Game_HandleMenu(Game* game, int* inMenu) {
 }
 
 static void _Game_GenerateChain(Game* game) {
-    game->chain.speed = game->settings->ballSpd;
+    game->chain.speed = game->settings->ballSpd * game->cheatSpeedMul;
 
     if (!game->chain.isGenerating)
         return;
@@ -427,15 +429,14 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
             game->frog.color = randInt(0, game->chain.ballColors-1);
     }
 
-
     if (game->chain.balls[BallChain_GetLastMovingBall(&game->chain)].pos > game->lvl->spiralLen * SLOWFACTOR_POS) {
         if (game->chain.isEndReached)
-            game->chain.speed = ROLLING_TO_PIT_SPEED;
+            game->chain.speed = ROLLING_TO_PIT_SPEED * game->cheatSpeedMul;
         else
-            game->chain.speed = game->settings->ballSpd / game->settings->slowFactor;
+            game->chain.speed = (game->settings->ballSpd / game->settings->slowFactor) * game->cheatSpeedMul;
     }
     else
-        game->chain.speed = game->settings->ballSpd;
+        game->chain.speed = game->settings->ballSpd * game->cheatSpeedMul;
     
     BulletsArr_CollideWithChainUpdate(&game->bullets, &game->chain, game->lvl->spiral);
     Messages_Update(&game->msgs);
@@ -505,6 +506,10 @@ void Game_Draw(Game* game) {
 
         sprintf(buff, "Mouse_POS: (%d, %d)", game->mx, game->my);
         Engine_DrawText(buff, FONT_ARIAL_12, 16, 32);
+        sprintf(buff, "SpeedMul: %.2f", game->cheatSpeedMul);
+        Engine_DrawText(buff, FONT_ARIAL_12, 16, 48);
+        sprintf(buff, "LastKey: %d", game->lastKey);
+        Engine_DrawText(buff, FONT_ARIAL_12, 16, 64);
         sprintf(buff, "MAX_COMBO: %d", game->chain.maxCombo);
         Engine_DrawText(buff, FONT_ARIAL_12, 16, 128);
 

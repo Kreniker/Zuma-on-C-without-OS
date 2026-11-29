@@ -1,1 +1,4 @@
 /build-uefi/
+bin/*.exe
+build/
+lib/*.zip
