@@ -126,6 +126,7 @@ int Bullet_IsCollidingWithChain(Bullet* bullet, BallChain* ballChain) {
 int Bullet_FindAutoAimTarget(const Frog* frog, BallChain* chain) {
 	int target = -1;
 	float nearestDistanceSquared = 0;
+	bool targetIsGroup = false;
 	const float collisionRadius = (float)sqrt(DISTANCE_TO_COLLIDE);
 
 	for (int i = 0; i < chain->len; i++) {
@@ -136,13 +137,14 @@ int Bullet_FindAutoAimTarget(const Frog* frog, BallChain* chain) {
 		float dx = ball->x - frog->x;
 		float dy = ball->y - frog->y;
 		float distanceSquared = dx * dx + dy * dy;
-		if (distanceSquared <= FROG_CUR_BALL_PAD * FROG_CUR_BALL_PAD ||
-			(target >= 0 && distanceSquared >= nearestDistanceSquared))
+		if (distanceSquared <= FROG_CUR_BALL_PAD * FROG_CUR_BALL_PAD)
 			continue;
 
 		int start, end;
 		BallChain_FindSubChain(chain, i, &start, &end);
-		if (start == end) continue;
+		bool isGroup = start < end;
+		if (targetIsGroup && !isGroup) continue;
+		if (target >= 0 && isGroup == targetIsGroup && distanceSquared >= nearestDistanceSquared) continue;
 
 		float distance = (float)sqrt(distanceSquared);
 		float dirX = dx / distance;
@@ -171,6 +173,7 @@ int Bullet_FindAutoAimTarget(const Frog* frog, BallChain* chain) {
 		if (!blocked) {
 			target = i;
 			nearestDistanceSquared = distanceSquared;
+			targetIsGroup = isGroup;
 		}
 	}
 	return target;
