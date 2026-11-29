@@ -235,6 +235,11 @@ static void _Game_GenerateChain(Game* game) {
     if (!game->chain.isGenerating)
         return;
 
+    if (game->chain.len == 0) {
+        BallChain_Append(&game->chain, game->lvl, game->settings);
+        return;
+    }
+
     if (game->isFirstTime && game->chain.len < game->settings->ballStartCount) {
         if (game->chain.balls[game->chain.len-1].pos >= 0.5) {
             BallChain_Append(&game->chain, game->lvl, game->settings);
@@ -246,8 +251,6 @@ static void _Game_GenerateChain(Game* game) {
             game->chain.balls[game->chain.len-1].spd = game->chain.balls[game->chain.len-2].spd;
             game->chain.balls[game->chain.len-1].startAnim = true;
             Ball_InitAnim(&game->chain.balls[game->chain.len-1]);
-        } else if (game->chain.len == 0) {
-            BallChain_Append(&game->chain, game->lvl, game->settings);
         }
 
         if (game->isFirstTime) {
@@ -366,6 +369,15 @@ static bool _Game_IsGameLose(Game* game) {
 
 }
 
+static char _Game_RandomChainColor(const BallChain* chain, char fallback) {
+    char colors[sizeof(chain->colorInChain) / sizeof(chain->colorInChain[0])];
+    int count = 0;
+    for (int color = 0; color < chain->ballColors; color++) {
+        if (chain->colorInChain[color]) colors[count++] = (char)color;
+    }
+    return count > 0 ? colors[randInt(0, count - 1)] : fallback;
+}
+
 void Game_Update(Game* game, int* inMenu, int mouseClicked) {
     // Get mouse pos and rotate frog;
     Engine_GetMousePos(&game->mx, &game->my);
@@ -422,19 +434,15 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
         game->frog.isShooted = 1;
         game->frog.isColorSelected = false;
         game->frog.color = game->frog.nextColor;
-        game->frog.nextColor = randInt(0, game->chain.ballColors-1);
-        while(!game->chain.colorInChain[game->frog.nextColor])
-            game->frog.nextColor = randInt(0, game->chain.ballColors-1);
+        game->frog.nextColor = _Game_RandomChainColor(&game->chain, game->frog.nextColor);
     }
 
     // Changing frog color if color not in chain
-    if (!(game->isLosed || game->isWon || game->chain.isEndReached) 
-        && (!game->chain.colorInChain[game->frog.nextColor] || !game->chain.colorInChain[game->frog.color])) {
-        while(!game->chain.colorInChain[game->frog.nextColor])
-            game->frog.nextColor = randInt(0, game->chain.ballColors-1);
-
-        while(!game->frog.isColorSelected && !game->chain.colorInChain[game->frog.color])
-            game->frog.color = randInt(0, game->chain.ballColors-1);
+    if (!(game->isLosed || game->isWon || game->chain.isEndReached)) {
+        if (!game->chain.colorInChain[game->frog.nextColor])
+            game->frog.nextColor = _Game_RandomChainColor(&game->chain, game->frog.nextColor);
+        if (!game->frog.isColorSelected && !game->chain.colorInChain[game->frog.color])
+            game->frog.color = _Game_RandomChainColor(&game->chain, game->frog.color);
     }
 
 
