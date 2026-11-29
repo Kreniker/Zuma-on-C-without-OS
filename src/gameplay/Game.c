@@ -362,7 +362,7 @@ static bool _Game_IsGameLose(Game* game) {
 
     game->isLosed = true;
     
-    return false;
+    return true;
 
 }
 
@@ -414,7 +414,8 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
         }
     }
 
-    if (isShooted && !(int)game->frog.shift && game->btnMenu.state != BTN_CLICKED) {
+    if (isShooted && !game->isWon && !game->chain.isEndReached && game->chain.len > 0
+        && !(int)game->frog.shift && game->btnMenu.state != BTN_CLICKED) {
         BulletsArr_AddBullet(&game->bullets, &game->frog);
         Engine_PlaySound(SND_FIREBALL1);
 
@@ -437,14 +438,14 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
     }
 
 
-    if (game->chain.balls[BallChain_GetLastMovingBall(&game->chain)].pos > game->lvl->spiralLen * SLOWFACTOR_POS) {
-        if (game->chain.isEndReached)
-            game->chain.speed = ROLLING_TO_PIT_SPEED;
-        else
-            game->chain.speed = game->settings->ballSpd / game->settings->slowFactor;
-    }
-    else
+    if (game->chain.isEndReached) {
+        game->chain.speed = ROLLING_TO_PIT_SPEED;
+    } else if (game->chain.len > 0 &&
+        game->chain.balls[BallChain_GetLastMovingBall(&game->chain)].pos > game->lvl->spiralLen * SLOWFACTOR_POS) {
+        game->chain.speed = game->settings->ballSpd / game->settings->slowFactor;
+    } else {
         game->chain.speed = game->settings->ballSpd;
+    }
     
     BulletsArr_CollideWithChainUpdate(&game->bullets, &game->chain, game->lvl);
     Messages_Update(&game->msgs);
