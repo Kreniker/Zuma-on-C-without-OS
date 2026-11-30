@@ -32,7 +32,7 @@ typedef struct _Frog {
 } Frog;
 
 void Frog_Init(Frog*, float, float);
-void Frog_Rotate(Frog*, int, int);
+void Frog_Rotate(Frog*, float, float);
 void Frog_Draw(Frog*, bool);
 
 #endif

@@ -71,19 +71,23 @@ static void ApplicationZuma_HandleEvents(void) {
             case SDL_QUIT:
                 app.isRunning = false;
                 break;
-	    case SDL_KEYDOWN:
+            case SDL_KEYDOWN:
                 app.game.lastKey = e.key.keysym.sym;
 
-                if (e.key.keysym.sym >= '1' && e.key.keysym.sym <= '6'
-                    && !app.inMenu && app.game.isIntroEnded
+                if (!app.inMenu && app.game.isIntroEnded
                     && !app.game.isLosed && !app.game.isWon
                     && !app.game.chain.isEndReached
                     && !app.game.dbMenu && !app.game.dbStats
                     && !app.game.dbGameOver) {
-                    int color = e.key.keysym.sym - '1';
-                    if (color < app.game.chain.ballColors) {
-                        app.game.frog.color = (char)color;
-                        app.game.frog.isColorSelected = true;
+                    int key = e.key.keysym.sym;
+                    if (key == 'b' || key == 'B') {
+                        app.game.autoAimEnabled = !app.game.autoAimEnabled;
+                    } else if (key >= '1' && key <= '6') {
+                        int color = key - '1';
+                        if (color < app.game.chain.ballColors) {
+                            app.game.frog.color = (char)color;
+                            app.game.frog.isColorSelected = true;
+                        }
                     }
                 }
  

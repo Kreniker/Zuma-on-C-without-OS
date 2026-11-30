@@ -134,16 +134,18 @@ char BallChain_CollidesFront(BallChain* ballChain, int idx, int collideDist) {
 }
 
 void BallChain_Append(BallChain* ballChain, Level* lvl, LevelSettings* settings) {
-	bool isSingle = 0;
-	char color = ballChain->balls[ballChain->len - 1].color;
-	if (ballChain->balls[ballChain->len-1].isSingle) {
-		color = ballChain->balls[ballChain->len-1].color;
-		while (color == ballChain->balls[ballChain->len-1].color)
+	const Ball* tail = ballChain->len > 0 ? &ballChain->balls[ballChain->len - 1] : NULL;
+	char color;
+	if (!tail) {
+		color = randInt(0, ballChain->ballColors - 1);
+	} else if (tail->isSingle) {
+		color = tail->color;
+		while (color == tail->color)
 			color = randInt(0, ballChain->ballColors - 1);
 
 	} else if (randInt(1, 100) < settings->singleChance) {
-		color = ballChain->balls[ballChain->len - 1].color;
-		while (color == ballChain->balls[ballChain->len - 1].color)
+		color = tail->color;
+		while (color == tail->color)
 			color = randInt(0, ballChain->ballColors - 1);
 
 		ballChain->balls[ballChain->len].isSingle = 1;
@@ -151,10 +153,9 @@ void BallChain_Append(BallChain* ballChain, Level* lvl, LevelSettings* settings)
 	}  else if (randInt(1, 100) < settings->repeatChance) {
 		int start, end;
 		BallChain_FindSubChain(ballChain, ballChain->len-1, &start, &end);
-		if (end - start + 1 < 4)
-			color = ballChain->balls[ballChain->len - 1].color;
-		else {
-			while (color == ballChain->balls[ballChain->len - 1].color)
+		color = tail->color;
+		if (end - start + 1 >= 4) {
+			while (color == tail->color)
 					color = randInt(0, ballChain->ballColors - 1);
 		}
 
@@ -173,6 +174,7 @@ void BallChain_Append(BallChain* ballChain, Level* lvl, LevelSettings* settings)
 		color,
 		0
 	);
+	ballChain->colorInChain[color] = 1;
 	ballChain->len++;
 }
 
@@ -265,20 +267,12 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 		if (ball->pos < 0) {
 			if (ballChain->len == 1)
 				ball->pos = 0;
-			else
+			else {
 				BallChain_Destroy(ballChain, i, i);
+				continue;
+			}
 		}
 
-		if ((int)ball->pos >= spiralLen) {
-			BallChain_Destroy(ballChain, i, i);
-			ballChain->isGenerating = 0;
-			ballChain->isEndReached = 1;
-		}
-
-		float xx, yy;
-		xx = (ballChain->startX+104) * 1.5;
-		yy = ballChain->startY * 1.5;
-		
 		ball->pos += ball->spd;
 
 		if (i != ballChain->len-1) {
@@ -360,6 +354,15 @@ void BallChain_Update(BallChain* ballChain, SpiralDot* spiral, int spiralLen, in
 		}
 
 
+		if (ball->pos >= spiralLen) {
+			BallChain_Destroy(ballChain, i, i);
+			ballChain->isGenerating = 0;
+			ballChain->isEndReached = 1;
+			continue;
+		}
+
+		float xx = (ballChain->startX + 104) * 1.5;
+		float yy = ballChain->startY * 1.5;
 		int j;
 		for (j = 0; j < (int)ball->pos; j++) {
 			xx += spiral[j].dx * engine.scale_x;
