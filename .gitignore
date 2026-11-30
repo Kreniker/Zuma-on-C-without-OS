@@ -2,3 +2,4 @@
 bin/*.exe
 build/
 lib/*.zip
+bin/Zuma.exe
