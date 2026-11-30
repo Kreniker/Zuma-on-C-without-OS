@@ -17,6 +17,7 @@ void Game_Init(Game* game, int lvlID, int difficulty) {
     game->isWon = false;
     game->isOutroEnded = false;
     game->isIntroEnded = false;
+    game->autoAimEnabled = false;
     game->totalCoins = 0;
     game->headerFontScale = 0;
     game->subHeaderFontScale = 0;
@@ -234,6 +235,11 @@ static void _Game_GenerateChain(Game* game) {
     if (!game->chain.isGenerating)
         return;
 
+    if (game->chain.len == 0) {
+        BallChain_Append(&game->chain, game->lvl, game->settings);
+        return;
+    }
+
     if (game->isFirstTime && game->chain.len < game->settings->ballStartCount) {
         if (game->chain.balls[game->chain.len-1].pos >= 0.5) {
             BallChain_Append(&game->chain, game->lvl, game->settings);
@@ -245,8 +251,6 @@ static void _Game_GenerateChain(Game* game) {
             game->chain.balls[game->chain.len-1].spd = game->chain.balls[game->chain.len-2].spd;
             game->chain.balls[game->chain.len-1].startAnim = true;
             Ball_InitAnim(&game->chain.balls[game->chain.len-1]);
-        } else if (game->chain.len == 0) {
-            BallChain_Append(&game->chain, game->lvl, game->settings);
         }
 
         if (game->isFirstTime) {
@@ -361,8 +365,17 @@ static bool _Game_IsGameLose(Game* game) {
 
     game->isLosed = true;
     
-    return false;
+    return true;
 
+}
+
+static char _Game_RandomChainColor(const BallChain* chain, char fallback) {
+    char colors[sizeof(chain->colorInChain) / sizeof(chain->colorInChain[0])];
+    int count = 0;
+    for (int color = 0; color < chain->ballColors; color++) {
+        if (chain->colorInChain[color]) colors[count++] = (char)color;
+    }
+    return count > 0 ? colors[randInt(0, count - 1)] : fallback;
 }
 
 void Game_Update(Game* game, int* inMenu, int mouseClicked) {
@@ -405,39 +418,44 @@ void Game_Update(Game* game, int* inMenu, int mouseClicked) {
         game->dbMenu = DialogueBox_CreateMenu();
     }
 
-    if (isShooted && !(int)game->frog.shift && game->btnMenu.state != BTN_CLICKED) {
+    if (game->autoAimEnabled && !game->isWon && !game->chain.isEndReached && !game->dbMenu) {
+        int target = Bullet_FindAutoAimTarget(&game->frog, &game->chain);
+        if (target >= 0) {
+            const Ball* ball = &game->chain.balls[target];
+            Frog_Rotate(&game->frog, ball->x, ball->y);
+        }
+    }
+
+    if (isShooted && !game->isWon && !game->chain.isEndReached && game->chain.len > 0
+        && !(int)game->frog.shift && game->btnMenu.state != BTN_CLICKED) {
         BulletsArr_AddBullet(&game->bullets, &game->frog);
         Engine_PlaySound(SND_FIREBALL1);
 
         game->frog.isShooted = 1;
         game->frog.isColorSelected = false;
         game->frog.color = game->frog.nextColor;
-        game->frog.nextColor = randInt(0, game->chain.ballColors-1);
-        while(!game->chain.colorInChain[game->frog.nextColor])
-            game->frog.nextColor = randInt(0, game->chain.ballColors-1);
+        game->frog.nextColor = _Game_RandomChainColor(&game->chain, game->frog.nextColor);
     }
 
     // Changing frog color if color not in chain
-    if (!(game->isLosed || game->isWon || game->chain.isEndReached) 
-        && (!game->chain.colorInChain[game->frog.nextColor] || !game->chain.colorInChain[game->frog.color])) {
-        while(!game->chain.colorInChain[game->frog.nextColor])
-            game->frog.nextColor = randInt(0, game->chain.ballColors-1);
-
-        while(!game->frog.isColorSelected && !game->chain.colorInChain[game->frog.color])
-            game->frog.color = randInt(0, game->chain.ballColors-1);
+    if (!(game->isLosed || game->isWon || game->chain.isEndReached)) {
+        if (!game->chain.colorInChain[game->frog.nextColor])
+            game->frog.nextColor = _Game_RandomChainColor(&game->chain, game->frog.nextColor);
+        if (!game->frog.isColorSelected && !game->chain.colorInChain[game->frog.color])
+            game->frog.color = _Game_RandomChainColor(&game->chain, game->frog.color);
     }
 
 
-    if (game->chain.balls[BallChain_GetLastMovingBall(&game->chain)].pos > game->lvl->spiralLen * SLOWFACTOR_POS) {
-        if (game->chain.isEndReached)
-            game->chain.speed = ROLLING_TO_PIT_SPEED;
-        else
-            game->chain.speed = game->settings->ballSpd / game->settings->slowFactor;
-    }
-    else
+    if (game->chain.isEndReached) {
+        game->chain.speed = ROLLING_TO_PIT_SPEED;
+    } else if (game->chain.len > 0 &&
+        game->chain.balls[BallChain_GetLastMovingBall(&game->chain)].pos > game->lvl->spiralLen * SLOWFACTOR_POS) {
+        game->chain.speed = game->settings->ballSpd / game->settings->slowFactor;
+    } else {
         game->chain.speed = game->settings->ballSpd;
+    }
     
-    BulletsArr_CollideWithChainUpdate(&game->bullets, &game->chain, game->lvl->spiral);
+    BulletsArr_CollideWithChainUpdate(&game->bullets, &game->chain, game->lvl);
     Messages_Update(&game->msgs);
     Game_UpdateTreasure(game);
 }
@@ -633,6 +651,9 @@ void Game_DrawHUD(Game* game) {
 
     sprintf(buff, "lvl%d-%d", game->stageID + 1, game->lvlID + 1);
     Engine_DrawTextExt(buff, FONT_CANCUN_12, yellow, 0, 1, 460, 6);
+
+    if (game->autoAimEnabled)
+        Engine_DrawTextExt("AUTO AIM", FONT_CANCUN_12, yellow, 0, 1, 350, 6);
 
     SDL_Rect animFrogRect = {40, 18, 40, 36};
     Animation_Init(&anim, TEX_GAME_HUD, animFrogRect);

@@ -73,7 +73,7 @@ void BulletsArr_AddBullet(BulletsArr* bulletsArr, Frog* frog) {
 	bulletsArr->len++;
 }
 
-char Bullet_isInsertInBack(Bullet* bullet, Ball* ball, SpiralDot* spiral) {
+static char Bullet_isInsertInBack(const Bullet* bullet, const Ball* ball, const Level* level) {
 	float x1 = ball->x;
 	float y1 = ball->y;
 	float pos1 = ball->pos;
@@ -82,17 +82,19 @@ char Bullet_isInsertInBack(Bullet* bullet, Ball* ball, SpiralDot* spiral) {
 	float y2 = ball->y;
 	float pos2 = ball->pos;
 
-	while (pos1 - ball->pos < BALLS_CHAIN_PAD) {
-		x1 += spiral[(int)pos1].dx * engine.scale_x * 0.5;
-		y1 += spiral[(int)pos1].dy * engine.scale_y * 0.5;
+	if (pos1 < 0 || pos1 >= level->spiralLen) return 0;
+
+	while (pos1 < level->spiralLen && pos1 - ball->pos < BALLS_CHAIN_PAD) {
+		x1 += level->spiral[(int)pos1].dx * engine.scale_x * 0.5;
+		y1 += level->spiral[(int)pos1].dy * engine.scale_y * 0.5;
 
 		pos1 += 0.5 * 2;
 	}
 
 	while (ball->pos - pos2 < BALLS_CHAIN_PAD) {
 		if (pos2 < 0) return 0;
-		x2 -= spiral[(int)pos2].dx * engine.scale_x * 0.5;
-		y2 -= spiral[(int)pos2].dy * engine.scale_y * 0.5;
+		x2 -= level->spiral[(int)pos2].dx * engine.scale_x * 0.5;
+		y2 -= level->spiral[(int)pos2].dy * engine.scale_y * 0.5;
 
 		pos2 -= 0.5 * 2;
 	}
@@ -123,7 +125,63 @@ int Bullet_IsCollidingWithChain(Bullet* bullet, BallChain* ballChain) {
 	return -1;
 }
 
-void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballChain, SpiralDot* spiral) {
+int Bullet_FindAutoAimTarget(const Frog* frog, BallChain* chain) {
+	int target = -1;
+	float nearestDistanceSquared = 0;
+	bool targetIsGroup = false;
+	const float collisionRadius = (float)sqrt(DISTANCE_TO_COLLIDE);
+
+	for (int i = 0; i < chain->len; i++) {
+		const Ball* ball = &chain->balls[i];
+		if (ball->color != frog->color || ball->inTunnel || ball->isExploding)
+			continue;
+
+		float dx = ball->x - frog->x;
+		float dy = ball->y - frog->y;
+		float distanceSquared = dx * dx + dy * dy;
+		if (distanceSquared <= FROG_CUR_BALL_PAD * FROG_CUR_BALL_PAD)
+			continue;
+
+		int start, end;
+		BallChain_FindSubChain(chain, i, &start, &end);
+		bool isGroup = start < end;
+		if (targetIsGroup && !isGroup) continue;
+		if (target >= 0 && isGroup == targetIsGroup && distanceSquared >= nearestDistanceSquared) continue;
+
+		float distance = (float)sqrt(distanceSquared);
+		float dirX = dx / distance;
+		float dirY = dy / distance;
+		// Test the path from the muzzle to the first contact with the target.
+		float contact = distance - collisionRadius;
+		if (contact < FROG_CUR_BALL_PAD) contact = FROG_CUR_BALL_PAD;
+		bool blocked = false;
+		for (int j = 0; j < chain->len; j++) {
+			const Ball* other = &chain->balls[j];
+			if ((j >= start && j <= end) || other->inTunnel || other->isExploding)
+				continue;
+
+			float otherX = other->x - frog->x;
+			float otherY = other->y - frog->y;
+			float along = otherX * dirX + otherY * dirY;
+			if (along < FROG_CUR_BALL_PAD) along = FROG_CUR_BALL_PAD;
+			if (along > contact) along = contact;
+			float gapX = otherX - along * dirX;
+			float gapY = otherY - along * dirY;
+			if (gapX * gapX + gapY * gapY < DISTANCE_TO_COLLIDE) {
+				blocked = true;
+				break;
+			}
+		}
+		if (!blocked) {
+			target = i;
+			nearestDistanceSquared = distanceSquared;
+			targetIsGroup = isGroup;
+		}
+	}
+	return target;
+}
+
+void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballChain, const Level* level) {
 	for (int i = 0; i < bulletsArr->len; i++) {
 		if (!bulletsArr->bullets[i].onScreen) continue;
 
@@ -134,7 +192,7 @@ void BulletsArr_CollideWithChainUpdate(BulletsArr* bulletsArr, BallChain* ballCh
 			
 			char isInsertBack = Bullet_isInsertInBack(
 				&bulletsArr->bullets[i], 
-				&ballChain->balls[collBall], spiral);
+				&ballChain->balls[collBall], level);
 
 			collBall = collBall + isInsertBack;
 
